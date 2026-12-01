@@ -11,6 +11,17 @@ __pycache__/
 # C extensions
 *.so
 
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Intermediate ML checkpoints
+code/Backend/ML_training/bert_out/
+
 # Distribution / packaging
 .Python
 build/
@@ -477,4 +488,7 @@ node_modules/
 !.env.example
 
 # Logs
-*.log
+*.logcode/Backend/ML_training/distilbert_model/model.safetensors
+.DS_Store
+code/Backend/ML_training/distilbert_model/model.safetensors
+.DS_Store
