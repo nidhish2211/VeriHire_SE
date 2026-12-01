@@ -1,4 +1,4 @@
-# Weekly Progress Journal — Nidhish (1024160013)
+# Weekly Progress Journal — Nidhish (Roll No: 1024160013)
 
 **Project Name:** VeriHire (AI-Powered Resume Verification and Hiring Platform)
 **Role:** ML & Full-Stack Developer
@@ -61,3 +61,44 @@
 * Worked on the **DFD Level 2 — ML Credibility Analysis** to document the detailed ML processing pipeline.
 * Continued integration and testing of the frontend, backend, database, and ML components.
 * Reviewed the overall system architecture and documentation to ensure consistency between the implemented features and the project diagrams.
+
+## Week 8 (Sep 17 - Sep 23): Backend Foundation & Authentication Review
+
+* Reviewed the existing Express application structure, server startup, authentication routes, signup/login controllers, and Mongoose user model.
+* Examined the existing bcrypt password-hashing and JWT token-generation flow and identified the remaining work needed for protected-route authentication.
+* Reviewed database connection handling and the environment variables required for local backend execution.
+* Organized the backend responsibilities into routes, controllers, services, models, middleware, and configuration modules.
+* Started mapping the API requirements for the React verification page and the ML inference component.
+* Recorded the pending backend tasks required before opportunity submission and prediction results could be stored persistently.
+
+## Week 9 (Sep 24 - Sep 30): API Contracts & Data-Persistence Planning
+
+* Reviewed the Check Posting, History, Dashboard, and Analytics frontend pages to identify the simulated results and hardcoded data that needed backend integration.
+* Designed the opportunity-to-prediction data flow so submitted postings and their analysis results could be associated with the relevant user.
+* Reviewed the repository's existing MongoDB/Mongoose persistence layer and outlined the data models needed for opportunities and prediction records.
+* Defined the API requirements for opportunity submission, verification requests, result retrieval, history, and dashboard summaries.
+* Reviewed authorization requirements so that students would only be able to access their own verification records.
+* Coordinated the ML request and response fields with the model workstream to reduce integration mismatches.
+
+## Week 10 (Oct 5 - Oct 11): Backend API Planning & Integration Review
+
+* Reviewed the existing Express backend structure, authentication implementation, and database connection flow.
+* Prepared the backend integration requirements for opportunity submission, prediction orchestration, result retrieval, and verification history.
+* Defined the expected API request and response fields needed by the React verification page and ML inference pipeline.
+* Reviewed the existing MongoDB/Mongoose implementation and the data models needed for opportunities and prediction records.
+* Coordinated endpoint and response-format requirements with the ML and frontend workstreams.
+* Recorded the remaining tasks for protected routes, persistent verification results, and replacement of simulated frontend data.
+
+## Project Work (Oct 26 - Oct 31): Frontend & Sequence-Diagram Integration
+
+* Continued frontend refinements and updated interface components as part of the application integration work.
+* Worked on the project sequence-diagram documentation to represent interactions between the user interface, backend, and supporting services.
+* Coordinated the authentication-backend development branch with the main project branch.
+* Reviewed the interaction flow between authentication, the verification interface, and the application services.
+
+## Project Work (Nov 23 - Nov 29): Repository Integration & Documentation Review
+
+* Merged the updated project changes into the main development branch and reviewed the repository structure after integration.
+* Checked the updated collaboration and deployment documentation against the current frontend, backend, and ML components.
+* Reviewed the test-case documentation and the main verification workflow for consistency.
+* Coordinated remaining integration tasks with the team.
