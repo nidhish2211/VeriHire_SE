@@ -61,3 +61,42 @@
 * Worked on the **DFD Level 2 — ML Credibility Analysis** to document the detailed ML processing pipeline.
 * Continued integration and testing of the frontend, backend, database, and ML components.
 * Reviewed the overall system architecture and documentation to ensure consistency between the implemented features and the project diagrams.
+
+## Week 8 (Sep 17 - Sep 23): ML Pipeline Review & Inference Preparation
+
+* Reviewed the existing VeriHire ML training and inference workflow, including the available LightGBM and DistilBERT components.
+* Examined the text-cleaning, normalization, feature extraction, and rule-based suspicious-signal detection steps used by the inference pipeline.
+* Reviewed how the model output can be represented for the application, including the predicted band, probability score, verdict, and detected flags.
+* Coordinated with the backend workstream to identify the information that the prediction interface would need from the ML component.
+* Considered short or incomplete job-posting inputs and the need to communicate uncertainty instead of treating every prediction as a definitive fraud finding.
+* Recorded the ML integration requirements for the next development stage.
+
+## Week 9 (Sep 24 - Sep 30): Model Evaluation & Explainability
+
+* Continued reviewing the training and validation workflow and the evaluation metrics used for candidate models.
+* Examined the effect of class imbalance and reviewed precision, recall, F1-score, and PR-AUC while assessing model performance.
+* Reviewed the ensemble scoring, calibration, threshold-based risk bands, and rule-based signals used to make the output more interpretable.
+* Prepared representative job and internship posting examples for checking the model response and suspicious-signal extraction.
+* Coordinated the expected prediction fields with the backend and frontend workstreams so that the result could be displayed consistently.
+* Updated the technical notes to distinguish model-generated output from illustrative values used in the dashboard mock-up.
+
+## Week 10 (Oct 5 - Oct 11): ML Integration Planning & Model Review
+
+* Reviewed the existing ML inference pipeline and the model outputs required by the VeriHire application.
+* Consolidated the preprocessing, model scoring, calibration, and rule-based suspicious-signal workflow for integration.
+* Coordinated the prediction response fields with the backend and frontend workstreams, including verdict, probability score, model band, and detected flags.
+* Reviewed short and incomplete posting inputs and the need to communicate uncertainty in the result.
+* Prepared the ML integration notes and pending tasks for the next development stage.
+
+## Project Work (Oct 26 - Oct 31): Class Diagram Refinement
+
+* Refined the VeriHire class-diagram documentation to keep the domain model, backend services, and ML-service representations consistent.
+* Reviewed the relationships and responsibilities represented across the class-diagram pages.
+* Updated the diagrams to reflect the application modules and the separation between backend and ML responsibilities.
+
+## Project Work (Nov 23 - Nov 29): Collaboration, Deployment & Test Documentation
+
+* Prepared and refined the VeriHire collaboration diagram to represent the interactions among the student, frontend, backend, ML service, and data store.
+* Updated the deployment diagram to show the frontend hosting, application backend, ML inference service, database, and model artifacts.
+* Updated the project test-case documentation to cover the main application workflows and expected results.
+* Coordinated diagram and test-document consistency with the rest of the project documentation.
