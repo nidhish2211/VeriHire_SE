@@ -1,4 +1,4 @@
-# Weekly Progress Journal — Parvesh (Roll No: 1024160017)
+# Weekly Progress Journal — Parvesh Lamba (Roll No: 1024160017)
 
 **Project Name:** VeriHire (AI-Powered Resume Verification and Hiring Platform)
 **Role:** ML & Full-Stack Developer
@@ -61,3 +61,53 @@
 * Worked on the **DFD Level 2 — ML Credibility Analysis** to document the detailed ML processing pipeline.
 * Continued integration and testing of the frontend, backend, database, and ML components.
 * Reviewed the overall system architecture and documentation to ensure consistency between the implemented features and the project diagrams.
+
+## Week 8 (Sep 17 - Sep 23): Frontend Verification Flow & Result Design
+
+* Continued refining the React application screens for the VeriHire verification workflow.
+* Reviewed the Check Posting page and its simulated analysis response to identify the frontend changes needed for integration with the real backend.
+* Refined the expected result presentation for the risk category, risk score, confidence/probability, detected suspicious signals, and recommended next action.
+* Reviewed the Dashboard, History, and Analytics pages and identified the hardcoded sample data that would need to be replaced with backend responses.
+* Coordinated the expected verification request and response fields with the backend and ML workstreams.
+* Reviewed loading, validation, empty-result, and error-state requirements for the main verification flow.
+
+## Week 9 (Sep 24 - Sep 30): Dashboard, History & Authentication Integration
+
+* Continued refining the dashboard layout, including verification summaries, recent activity, risk distribution, and frequently detected signals.
+* Reviewed the History page structure and the fields required to display verification records retrieved from persistent storage.
+* Reviewed the Analytics page and identified which metrics should be populated by backend aggregation endpoints rather than static frontend constants.
+* Worked on consistency across the Check Posting, Dashboard, History, Analytics, Settings, and Help pages.
+* Reviewed the authentication flow and protected-page requirements so that authenticated users would reach the appropriate dashboard features.
+* Coordinated API integration requirements with the backend workstream, including authentication state, loading indicators, and error handling.
+
+## Week 10 (Oct 5 - Oct 11): Authentication & Protected-Route Preparation
+
+* Reviewed the existing authentication flow and the requirements for protecting authenticated VeriHire pages and backend endpoints.
+* Refined the signup and login workflow, including request validation and normalized email handling.
+* Reviewed the use of bcrypt for password hashing and JWT for authenticated requests.
+* Prepared the authentication integration requirements for the React application and backend routes.
+* Coordinated the remaining authentication tasks with the backend and frontend workstreams.
+
+## Project Work (Oct 12 - Oct 18): Authentication Backend Foundation
+
+* Implemented the initial Node.js and Express authentication backend foundation.
+* Added the Express application setup and mounted the authentication routes.
+* Developed signup and login controller logic with input validation and normalized email handling.
+* Integrated bcrypt password hashing and JWT token generation for user authentication.
+* Added the Mongoose user model and database connection setup for persisting user accounts.
+* Added backend configuration for JSON request parsing, cookie parsing, and frontend CORS access.
+* Reviewed the authentication flow as the foundation for protected-route and frontend integration work.
+
+## Project Work (Oct 26 - Oct 31): Protected Routes & Authentication Integration
+
+* Continued the authentication-backend work and implemented protected-route handling for authenticated application features.
+* Reviewed the token-validation flow and the handling of unauthorized requests.
+* Coordinated the authentication changes with the frontend and backend branches before integration into the main project.
+* Reviewed the login and signup flow to ensure that the authenticated application navigation followed the expected user journey.
+
+## Project Work (Nov 23 - Nov 29): Application Testing & Integration Review
+
+* Reviewed the application test cases for authentication, opportunity submission, verification-result display, and history access.
+* Checked that protected application routes followed the expected authentication flow.
+* Coordinated with the team to review the collaboration and deployment diagrams against the current application modules.
+* Consolidated remaining authentication and frontend-integration issues for final validation.
