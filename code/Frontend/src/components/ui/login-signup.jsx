@@ -1,7 +1,7 @@
 'use client';
-import axios from 'axios';
+import { api } from '@/services/api';
 
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Card,
@@ -28,12 +28,11 @@ import {
   Lock,
   User,
   ArrowRight,
-  ShieldAlert,
 } from 'lucide-react';
 
 export default function LoginSignUpSection({ initialTab = 'login' }) {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [signupRole, setSignupRole] = useState('candidate');
   const [showLoginPw, setShowLoginPw] = useState(false);
   const [showSignupPw, setShowSignupPw] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
@@ -47,15 +46,11 @@ const [authError, setAuthError] = useState('');
 const [authMessage, setAuthMessage] = useState('');
 const [loading, setLoading] = useState(false);
 
-  // Sync tab with initialTab prop when URL route changes
-  useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
-
-  const handleTabChange = (val) => {
-    setActiveTab(val);
-    navigate(`/${val}`, { replace: true });
-  };
+  function handleTabChange(value) {
+    setAuthError('');
+    setAuthMessage('');
+    navigate(`/${value}`, { replace: true });
+  }
 
   // Subtle monochrome particles
   const canvasRef = useRef(null);
@@ -134,25 +129,18 @@ const handleLoginSubmit = async (e) => {
   setLoading(true);
 
   try {
-    const response = await axios.post(
-      'http://localhost:3000/api/auth/login',
-      {
-        email: loginEmail,
-        password: loginPassword,
-      }
-    );
-
-    const { token, user } = response.data;
+    const { token, user } = await api('/auth/login', {
+      method: 'POST', body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+    });
 
     sessionStorage.setItem('authToken', token);
     sessionStorage.setItem('authUser', JSON.stringify(user));
 
     setAuthMessage(`Welcome, ${user.name}!`);
-navigate('/dashboard', { replace: true });
-    // Keep the current page until we verify the app's dashboard route.
+navigate(sessionStorage.getItem('verihireDraft') ? '/check' : '/dashboard', { replace: true });
   } catch (error) {
     setAuthError(
-      error.response?.data?.message ||
+      error.message ||
       'Login failed. Please try again.'
     );
   } finally {
@@ -167,21 +155,16 @@ const handleSignupSubmit = async (e) => {
   setLoading(true);
 
   try {
-    await axios.post(
-      'http://localhost:3000/api/auth/signup',
-      {
-        name: signupName,
-        email: signupEmail,
-        password: signupPassword,
-      }
-    );
+    await api('/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify({ name: signupName, email: signupEmail, password: signupPassword, role: signupRole }),
+    });
 
     setAuthMessage('Account created successfully! Please log in.');
-    setActiveTab('login');
     navigate('/login', { replace: true });
   } catch (error) {
     setAuthError(
-      error.response?.data?.message ||
+      error.message ||
       'Signup failed. Please try again.'
     );
   } finally {
@@ -327,7 +310,7 @@ const handleSignupSubmit = async (e) => {
     {authMessage}
   </p>
 )}
-            <Tabs value={activeTab} onValueChange={handleTabChange} className="auth-tabs w-full">
+            <Tabs value={initialTab} onValueChange={handleTabChange} className="auth-tabs w-full">
               <TabsList className="grid w-full grid-cols-2 font-mono">
                 <TabsTrigger value="login">Log In</TabsTrigger>
                 <TabsTrigger value="signup">Sign Up</TabsTrigger>
@@ -347,7 +330,7 @@ const handleSignupSubmit = async (e) => {
                         type="email"
                         placeholder="you@company.com"
                         className="pl-10 bg-zinc-950 border-zinc-800 text-zinc-50 placeholder:text-zinc-600"
-                        value={loginEmail} and onChange={(e) => setLoginEmail(e.target.value)}
+                        value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)}
                         required
                       />
                     </div>
@@ -364,7 +347,7 @@ const handleSignupSubmit = async (e) => {
                         type={showLoginPw ? 'text' : 'password'}
                         placeholder="••••••••"
                         className="pl-10 pr-10 bg-zinc-950 border-zinc-800 text-zinc-50 placeholder:text-zinc-600"
-                        value={loginPassword} and onChange={(e) => setLoginPassword(e.target.value)}
+                        value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)}
                         required
                       />
                       <button
@@ -376,21 +359,6 @@ const handleSignupSubmit = async (e) => {
                         {showLoginPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
-                  </div>
-
-                  <div className="flex items-center justify-between font-mono text-xs">
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        id="remember"
-                        className="border-zinc-700 data-[state=checked]:bg-zinc-50 data-[state=checked]:text-zinc-900"
-                      />
-                      <Label htmlFor="remember" className="text-zinc-400 font-mono text-xs cursor-pointer">
-                        Remember me
-                      </Label>
-                    </div>
-                    <a href="#" className="text-zinc-400 hover:text-zinc-200">
-                      Forgot password?
-                    </a>
                   </div>
 
                 <Button
@@ -416,7 +384,7 @@ const handleSignupSubmit = async (e) => {
                         id="name"
                         type="text"
                         placeholder="John Doe"
-                        value={signupName} and onChange={(e) => setSignupName(e.target.value)}
+                        value={signupName} onChange={(e) => setSignupName(e.target.value)}
                         className="pl-10 bg-zinc-950 border-zinc-800 text-zinc-50 placeholder:text-zinc-600"
                         required
                       />
@@ -433,7 +401,7 @@ const handleSignupSubmit = async (e) => {
                         id="signup-email"
                         type="email"
                         placeholder="you@company.com"
-                        value={signupEmail} and onChange={(e) => setSignupEmail(e.target.value)}
+                        value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)}
                         className="pl-10 bg-zinc-950 border-zinc-800 text-zinc-50 placeholder:text-zinc-600"
                         required
                       />
@@ -450,7 +418,7 @@ const handleSignupSubmit = async (e) => {
                         id="signup-password"
                         type={showSignupPw ? 'text' : 'password'}
                         placeholder="••••••••"
-                        value={signupPassword} and onChange={(e) => setSignupPassword(e.target.value)}
+                        value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)}
                         className="pl-10 pr-10 bg-zinc-950 border-zinc-800 text-zinc-50 placeholder:text-zinc-600"
                         required
                       />
@@ -465,6 +433,14 @@ const handleSignupSubmit = async (e) => {
                     </div>
                   </div>
 
+                  <div className="grid gap-2">
+                    <Label htmlFor="signup-role" className="text-zinc-300 font-mono text-xs uppercase">Account type</Label>
+                    <select id="signup-role" value={signupRole} onChange={event => setSignupRole(event.target.value)}
+                      className="h-10 rounded-md border border-zinc-800 bg-zinc-950 px-3 text-zinc-50">
+                      <option value="candidate">Candidate</option>
+                      <option value="recruiter">Recruiter</option>
+                    </select>
+                  </div>
                   <div className="flex items-center gap-2 font-mono text-xs">
                     <Checkbox
                       id="terms"

@@ -1,17 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '@/components/dashboard/Sidebar';
 import Header from '@/components/dashboard/Header';
 import { Button } from '@/components/ui/button';
-import {
-  KPI_METRICS,
-  RECENT_VERIFICATIONS,
-  RISK_DISTRIBUTION,
-  VERIFICATION_ACTIVITY,
-  ACTION_REQUIRED_ITEMS,
-  FREQUENTLY_DETECTED_SIGNALS,
-  SYSTEM_STATUS,
-} from '@/services/verificationData';
+import { activitySeries, displayVerification, riskLabel, signalPercentages, useVerificationData } from '@/services/verificationData';
+import { currentUser } from '@/services/api';
 import {
   Plus,
   ShieldAlert,
@@ -19,8 +12,6 @@ import {
   AlertTriangle,
   ArrowRight,
   TrendingUp,
-  Activity,
-  CheckCircle2,
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -53,12 +44,34 @@ export default function DashboardPage() {
           </span>
         );
       default:
-        return null;
+        return <span>INSUFFICIENT TEXT</span>;
     }
   };
 
-  const activityData = VERIFICATION_ACTIVITY[activityTimeframe] || [];
-  const maxActivityValue = Math.max(...activityData.map((d) => d.checks), 10);
+  const { data, loading, error } = useVerificationData('/verifications/summary');
+  const total = data?.counts.reduce((sum, entry) => sum + entry.count, 0) || 0;
+  const distribution = [
+    ['LOW', '#1E90FF'], ['MEDIUM', '#F59E0B'], ['HIGH', '#EF4444'], ['INSUFFICIENT', '#71717A'],
+  ].map(([label, color]) => {
+    const count = data?.counts.find(entry => riskLabel(entry._id) === label)?.count || 0;
+    return { label, color, count, ratio: total ? count / total : 0 };
+  });
+  const metrics = [
+    { id: 'total', title: 'TOTAL VERIFICATIONS', value: total, subtext: 'All saved checks', accentColor: '#F5F5F5' },
+    ...distribution.slice(0, 3).reverse().map(item => ({
+      id: item.label, title: `${item.label}-RISK POSTINGS`, value: item.count,
+      subtext: `${Math.round(item.ratio * 100)}% of checks`, accentColor: item.color,
+    })),
+  ];
+  const recent = (data?.recent || []).map(displayVerification);
+  const sensitivity = currentUser().sensitivity || 'medium';
+  const actionItems = (data?.actionItems || []).map(displayVerification).filter(item =>
+    item.risk === 'HIGH' || sensitivity === 'high' || (sensitivity === 'medium' && item.flags.length > 0));
+  const signals = signalPercentages(data);
+  const activityData = activitySeries(data?.activity || [], activityTimeframe);
+  const maxActivityValue = Math.max(...activityData.map(item => item.checks), 10);
+  const pointSpacing = 500 / Math.max(activityData.length - 1, 1);
+  const circumference = 2 * Math.PI * 40;
 
   return (
     <div className="flex min-h-screen bg-[#050505] text-[#F5F5F5] font-sans selection:bg-[#1E90FF]/30 selection:text-white">
@@ -97,9 +110,13 @@ export default function DashboardPage() {
             </Button>
           </div>
 
+          {loading && <p role="status">Loading your verification data…</p>}
+          {error && <p role="alert" className="text-red-400">{error}</p>}
+          {data && total === 0 && <p>No saved checks yet. Run a verification to get started.</p>}
+          {data && <>
           {/* KPI SECTION (4 Cards in 1 Row) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {KPI_METRICS.map((kpi) => (
+            {metrics.map((kpi) => (
               <div
                 key={kpi.id}
                 className="p-5 bg-[#0F0F0F] border border-[#242424] rounded-lg space-y-3 hover:border-[#333333] transition-all"
@@ -151,13 +168,13 @@ export default function DashboardPage() {
                       <th className="py-3 px-3">Posting</th>
                       <th className="py-3 px-3">Company</th>
                       <th className="py-3 px-3">Risk</th>
-                      <th className="py-3 px-3">Confidence</th>
+                      <th className="py-3 px-3">Fraud probability</th>
                       <th className="py-3 px-3">Date</th>
                       <th className="py-3 px-3 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#242424]">
-                    {RECENT_VERIFICATIONS.map((item) => (
+                    {recent.map((item) => (
                       <tr
                         key={item.id}
                         className="hover:bg-[#141414] transition-colors group cursor-pointer"
@@ -220,44 +237,16 @@ export default function DashboardPage() {
                       strokeWidth="10"
                       fill="none"
                     />
-                    {/* LOW RISK Segment (17%) */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      stroke="#1E90FF"
-                      strokeWidth="10"
-                      fill="none"
-                      strokeDasharray="42.7 251.2"
-                      strokeDashoffset="0"
-                    />
-                    {/* MEDIUM RISK Segment (57%) */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      stroke="#F59E0B"
-                      strokeWidth="10"
-                      fill="none"
-                      strokeDasharray="143.2 251.2"
-                      strokeDashoffset="-42.7"
-                    />
-                    {/* HIGH RISK Segment (26%) */}
-                    <circle
-                      cx="50"
-                      cy="50"
-                      r="40"
-                      stroke="#EF4444"
-                      strokeWidth="10"
-                      fill="none"
-                      strokeDasharray="65.3 251.2"
-                      strokeDashoffset="-185.9"
-                    />
+                    {distribution.map((item, index) => item.count > 0 && (
+                      <circle key={item.label} cx="50" cy="50" r="40" stroke={item.color} strokeWidth="10" fill="none"
+                        strokeDasharray={`${item.ratio * circumference} ${circumference}`}
+                        strokeDashoffset={-circumference * distribution.slice(0, index).reduce((sum, entry) => sum + entry.ratio, 0)} />
+                    ))}
                   </svg>
                   {/* Donut Center Text */}
                   <div className="absolute flex flex-col items-center justify-center text-center">
                     <span className="text-3xl font-mono font-black text-[#F5F5F5]">
-                      42
+                      {total}
                     </span>
                     <span className="text-[10px] font-mono tracking-widest text-[#555555] uppercase">
                       CHECKS
@@ -266,29 +255,11 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Donut Legend */}
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#242424] text-center font-mono text-xs">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[#1E90FF]">
-                    <span className="w-2 h-2 rounded-full bg-[#1E90FF]" />
-                    LOW
-                  </div>
-                  <div className="text-sm font-bold text-[#F5F5F5]">17%</div>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[#F59E0B]">
-                    <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
-                    MEDIUM
-                  </div>
-                  <div className="text-sm font-bold text-[#F5F5F5]">57%</div>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center justify-center gap-1.5 text-[#EF4444]">
-                    <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
-                    HIGH
-                  </div>
-                  <div className="text-sm font-bold text-[#F5F5F5]">26%</div>
-                </div>
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#242424] text-center font-mono text-xs">
+                {distribution.map(item => <div key={item.label}>
+                  <span style={{ color: item.color }}>{item.label}</span>
+                  <div>{Math.round(item.ratio * 100)}%</div>
+                </div>)}
               </div>
             </div>
           </div>
@@ -311,7 +282,7 @@ export default function DashboardPage() {
                 {['7 DAYS', '30 DAYS', '90 DAYS', 'ALL TIME'].map((tf) => (
                   <button
                     key={tf}
-                    onClick={() => setActivityTimeframe(tf)}
+                    onClick={() => { setActivityTimeframe(tf); setHoveredDataPoint(null); }}
                     className={`px-3 py-1 rounded transition-all cursor-pointer ${
                       activityTimeframe === tf
                         ? 'bg-[#141414] text-[#F5F5F5] font-bold border border-[#242424]'
@@ -340,7 +311,7 @@ export default function DashboardPage() {
                       points={`0,140 ${activityData
                         .map(
                           (d, idx) =>
-                            `${(idx / (activityData.length - 1)) * 500},${
+                            `${idx * pointSpacing},${
                               140 - (d.checks / maxActivityValue) * 110
                             }`
                         )
@@ -365,7 +336,7 @@ export default function DashboardPage() {
                       points={activityData
                         .map(
                           (d, idx) =>
-                            `${(idx / (activityData.length - 1)) * 500},${
+                            `${idx * pointSpacing},${
                               140 - (d.checks / maxActivityValue) * 110
                             }`
                         )
@@ -374,7 +345,7 @@ export default function DashboardPage() {
 
                     {/* Data Points */}
                     {activityData.map((d, idx) => {
-                      const cx = (idx / (activityData.length - 1)) * 500;
+                      const cx = idx * pointSpacing;
                       const cy = 140 - (d.checks / maxActivityValue) * 110;
                       return (
                         <g key={d.label}>
@@ -435,7 +406,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="space-y-3">
-                {ACTION_REQUIRED_ITEMS.map((item) => (
+                {actionItems.map((item) => (
                   <div
                     key={item.id}
                     className="p-4 bg-[#141414] border border-[#242424] rounded-md flex items-center justify-between gap-4 hover:border-[#333333] transition-all"
@@ -474,7 +445,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="space-y-3 pt-2">
-                {FREQUENTLY_DETECTED_SIGNALS.map((sig) => (
+                {signals.map((sig) => (
                   <div key={sig.name} className="space-y-1 font-mono text-xs">
                     <div className="flex justify-between text-[#8A8A8A]">
                       <span>{sig.name}</span>
@@ -492,70 +463,8 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* SYSTEM STATUS & CONSTELLATION SIGNAL MOTIF */}
-          <div className="p-5 bg-[#0F0F0F] border border-[#242424] rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-6 font-mono text-xs">
-            {/* Metadata status fields */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-left">
-              <div>
-                <span className="text-[10px] text-[#555555] uppercase tracking-wider block">
-                  SIGNAL ENGINE
-                </span>
-                <span className="text-[#1E90FF] font-bold flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1E90FF]" />
-                  {SYSTEM_STATUS.signalEngine}
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] text-[#555555] uppercase tracking-wider block">
-                  RISK MODEL
-                </span>
-                <span className="text-[#1E90FF] font-bold flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#1E90FF]" />
-                  {SYSTEM_STATUS.riskModel}
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] text-[#555555] uppercase tracking-wider block">
-                  ANALYSIS ENGINE
-                </span>
-                <span className="text-[#38BDF8] font-bold flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
-                  {SYSTEM_STATUS.analysisEngine}
-                </span>
-              </div>
-              <div>
-                <span className="text-[10px] text-[#555555] uppercase tracking-wider block">
-                  LAST ANALYSIS
-                </span>
-                <span className="text-[#F5F5F5] font-bold block mt-0.5">
-                  {SYSTEM_STATUS.lastAnalysis}
-                </span>
-              </div>
-            </div>
-
-            {/* Subtle Constellation Network Signal Motif */}
-            <div className="flex items-center gap-3 px-4 py-2 bg-[#050505] border border-[#242424] rounded-md shrink-0">
-              <div className="relative w-8 h-8 flex items-center justify-center">
-                {/* Micro constellation nodes & connecting lines */}
-                <div className="absolute top-1 left-1 w-1.5 h-1.5 bg-[#1E90FF] rounded-full animate-ping" />
-                <div className="absolute top-1 left-1 w-1.5 h-1.5 bg-[#1E90FF] rounded-full" />
-                <div className="absolute bottom-1 right-2 w-1.5 h-1.5 bg-[#38BDF8] rounded-full" />
-                <div className="absolute top-3 right-1 w-1 h-1 bg-[#F5F5F5] rounded-full opacity-60" />
-                <svg className="w-full h-full" viewBox="0 0 32 32">
-                  <line x1="5" y1="5" x2="24" y2="24" stroke="#242424" strokeWidth="1" />
-                  <line x1="5" y1="5" x2="26" y2="12" stroke="#242424" strokeWidth="1" />
-                </svg>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] text-[#1E90FF] font-bold tracking-widest uppercase">
-                  SIGNAL NETWORK
-                </span>
-                <span className="text-[9px] text-[#555555] tracking-wider uppercase">
-                  0x7A : ONLINE
-                </span>
-              </div>
-            </div>
-          </div>
+          <p className="text-xs font-mono text-zinc-400">Last verification {recent[0]?.date || '—'}</p>
+          </>}
         </main>
       </div>
     </div>
