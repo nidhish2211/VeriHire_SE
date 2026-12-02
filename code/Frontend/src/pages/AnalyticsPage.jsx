@@ -1,9 +1,10 @@
-import React from 'react';
 import Sidebar from '@/components/dashboard/Sidebar';
 import Header from '@/components/dashboard/Header';
-import { FREQUENTLY_DETECTED_SIGNALS } from '@/services/verificationData';
+import { signalPercentages, useVerificationData } from '@/services/verificationData';
 
 export default function AnalyticsPage() {
+  const { data, loading, error } = useVerificationData('/verifications/summary');
+  const signals = signalPercentages(data);
   return (
     <div className="flex min-h-screen bg-[#050505] text-[#F5F5F5] font-sans">
       <Sidebar className="hidden lg:flex" />
@@ -15,15 +16,18 @@ export default function AnalyticsPage() {
               Verification Risk Analytics
             </h1>
             <p className="text-xs font-mono text-[#8A8A8A] mt-1">
-              Aggregated threat metrics and risk vector breakdowns across internship callsets.
+              Percentage of your saved checks that detected each signal.
             </p>
           </div>
 
           <div className="p-6 bg-[#0F0F0F] border border-[#242424] rounded-lg space-y-4">
             <h2 className="text-sm font-mono font-bold uppercase text-[#F5F5F5]">Top Detected Risk Vectors</h2>
             <div className="space-y-4 pt-2">
-              {FREQUENTLY_DETECTED_SIGNALS.map((sig) => (
-                <div key={sig.name} className="space-y-1 font-mono text-xs">
+              {loading && <p role="status">Loading risk analytics…</p>}
+              {error && <p role="alert" className="text-red-400">{error}</p>}
+              {data && !signals.length && <p>No detected signals in your saved checks.</p>}
+              {signals.map((sig) => (
+                <div key={sig._id} className="space-y-1 font-mono text-xs">
                   <div className="flex justify-between text-[#8A8A8A]">
                     <span>{sig.name}</span>
                     <span className="text-[#06C167] font-bold">{sig.percentage}%</span>

@@ -1,68 +1,52 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Sidebar from '@/components/dashboard/Sidebar';
 import Header from '@/components/dashboard/Header';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { api } from '@/services/api';
+import { useVerificationData } from '@/services/verificationData';
 import { Label } from '@/components/ui/label';
 import {
   ShieldAlert,
-  ShieldCheck,
-  AlertTriangle,
   Search,
   ArrowLeft,
-  CheckCircle2,
   AlertCircle,
-  FileText,
-  Building,
-  Mail,
-  DollarSign,
-  Lock,
 } from 'lucide-react';
 
 export default function CheckPostingPage() {
   const navigate = useNavigate();
-  const [inputUrl, setInputUrl] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const id = searchParams.get('id');
+  const saved = useVerificationData(id ? `/verifications/${encodeURIComponent(id)}` : null);
+  const [text, setText] = useState(() => sessionStorage.getItem('verihireDraft') || '');
+  const [title, setTitle] = useState('');
+  const [company, setCompany] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
-  const [result, setResult] = useState(null);
+  const [created, setCreated] = useState(null);
+  const [error, setError] = useState('');
+  const result = id ? saved.data?.verification : created;
+  const riskColor = result?.verdict === 'LIKELY FAKE' ? '#EF4444' :
+    result?.verdict === 'looks OK' ? '#06C167' : '#F59E0B';
 
-  const handleAnalyze = (e) => {
-    e.preventDefault();
-    if (!inputUrl.trim()) return;
-
+  async function handleAnalyze(event) {
+    event.preventDefault();
     setAnalyzing(true);
-    setResult(null);
-
-    // Simulate verification analysis engine
-    setTimeout(() => {
-      setAnalyzing(false);
-      setResult({
-        title: 'Machine Learning & AI Research Intern',
-        company: 'Apex Global Technologies (Unverified)',
-        riskLevel: 'HIGH',
-        confidenceScore: '92%',
-        riskScore: 88,
-        flags: [
-          {
-            type: 'CRITICAL',
-            title: 'Upfront Registration Fee Demanded',
-            detail: 'Posting requests $150 onboarding document verification fee via Telegram.',
-          },
-          {
-            type: 'HIGH',
-            title: 'Unverified Domain & Contact Address',
-            detail: 'Domain apex-global-tech.xyz registered 4 days ago with privacy shield.',
-          },
-          {
-            type: 'MEDIUM',
-            title: 'Unrealistic Compensation Guarantee',
-            detail: 'Promises $4,500/mo guaranteed stipend with zero prerequisite interviews.',
-          },
-        ],
-        verdict: 'HIGH RISK — Do NOT pay fees or submit personal financial documents.',
+    setError('');
+    setCreated(null);
+    setSearchParams({});
+    try {
+      const { verification } = await api('/verifications', {
+        method: 'POST',
+        body: JSON.stringify({ text, title, company }),
       });
-    }, 1200);
-  };
+      setCreated(verification);
+      sessionStorage.removeItem('verihireDraft');
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setAnalyzing(false);
+    }
+  }
 
   return (
     <div className="flex min-h-screen bg-[#050505] text-[#F5F5F5] font-sans selection:bg-[#06C167]/30">
@@ -84,7 +68,7 @@ export default function CheckPostingPage() {
                 Analyze Internship Offer
               </h1>
               <p className="text-xs font-mono text-[#8A8A8A] mt-1">
-                Paste a LinkedIn link, job board URL, company website, or email text to run real-time fraud detection.
+                Paste the text of a job listing or offer email to check for fraud signals.
               </p>
             </div>
             <Button
@@ -102,21 +86,32 @@ export default function CheckPostingPage() {
             <form onSubmit={handleAnalyze} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="posting-url" className="text-xs font-mono text-[#F5F5F5] uppercase tracking-wider">
-                  Internship Posting URL or Offer Letter Text
+                  Posting or Offer Text
                 </Label>
                 <div className="relative">
-                  <Input
+                  <textarea
                     id="posting-url"
-                    placeholder="e.g., https://linkedin.com/jobs/view/12345678 or paste email offer text..."
-                    value={inputUrl}
-                    onChange={(e) => setInputUrl(e.target.value)}
-                    className="pl-10 h-12 bg-[#050505] border-[#242424] text-[#F5F5F5] placeholder:text-[#555555] font-mono text-xs focus-visible:ring-[#06C167]"
+                    placeholder="Paste the posting description, requirements and offer details…"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    maxLength={20000} rows={7}
+                    className="w-full p-3 pl-10 bg-[#050505] border-[#242424] text-[#F5F5F5] placeholder:text-[#555555] font-mono text-xs focus-visible:ring-[#06C167]"
                     required
                   />
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8A8A8A]" />
+                  <Search className="absolute left-3 top-3 w-4 h-4 text-[#8A8A8A]" />
                 </div>
               </div>
 
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-xs">Posting title (optional)
+                  <input value={title} onChange={event => setTitle(event.target.value)} maxLength={160}
+                    className="mt-1 block w-full rounded border border-zinc-700 bg-black p-2" />
+                </label>
+                <label className="text-xs">Company (optional)
+                  <input value={company} onChange={event => setCompany(event.target.value)} maxLength={160}
+                    className="mt-1 block w-full rounded border border-zinc-700 bg-black p-2" />
+                </label>
+              </div>
               <div className="flex justify-end">
                 <Button
                   type="submit"
@@ -129,18 +124,19 @@ export default function CheckPostingPage() {
             </form>
 
             {/* Analysis Loading State */}
-            {analyzing && (
+            {(analyzing || saved.loading) && (
               <div className="p-8 border border-[#242424] rounded-md bg-[#050505] text-center space-y-3 font-mono">
                 <div className="w-8 h-8 border-2 border-[#06C167] border-t-transparent rounded-full animate-spin mx-auto" />
                 <div className="text-xs text-[#06C167] font-bold tracking-widest uppercase">
-                  Analyzing Domain, Risk Signals & Contact Patterns...
+                  {analyzing ? 'Analyzing posting text…' : 'Loading saved verification…'}
                 </div>
               </div>
             )}
 
             {/* Analysis Result Output */}
+            {(error || saved.error) && <p role="alert" className="text-sm text-red-400">{error || saved.error}</p>}
             {result && (
-              <div className="p-6 border border-[#EF4444]/40 rounded-lg bg-[#050505] space-y-6 animate-in fade-in duration-300">
+              <div className="p-6 border border-[#242424] rounded-lg bg-[#050505] space-y-6 animate-in fade-in duration-300">
                 {/* Result Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#242424]">
                   <div>
@@ -148,38 +144,39 @@ export default function CheckPostingPage() {
                       VERIFICATION VERDICT
                     </span>
                     <h2 className="text-xl font-mono font-bold text-[#F5F5F5]">
-                      {result.title}
+                      {result.title || 'Posting text'}
                     </h2>
                     <p className="text-xs font-mono text-[#8A8A8A]">
                       {result.company}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="px-3 py-1.5 rounded-md bg-[#EF4444]/10 border border-[#EF4444]/40 text-[#EF4444] font-mono font-black text-xs tracking-wider uppercase flex items-center gap-1.5">
+                    <span style={{ color: riskColor, borderColor: riskColor }} className="px-3 py-1.5 rounded-md border font-mono font-black text-xs tracking-wider uppercase flex items-center gap-1.5">
                       <ShieldAlert className="w-4 h-4" />
-                      RISK SCORE: {result.riskScore}/100 ({result.riskLevel})
+                      {result.verdict}
                     </span>
                   </div>
                 </div>
 
+                <p className="text-xs font-mono text-zinc-400">
+                  Estimated fraud probability {(result.fake_probability * 100).toFixed(1)}% · {result.words} words
+                </p>
                 {/* Detected Flags */}
                 <div className="space-y-3">
                   <h3 className="text-xs font-mono font-bold text-[#F5F5F5] uppercase tracking-wider">
                     Detected Suspicious Signals ({result.flags.length})
                   </h3>
                   <div className="space-y-2">
-                    {result.flags.map((flag, i) => (
+                    {result.flags.map((flag) => (
                       <div
-                        key={i}
+                        key={flag.rule}
                         className="p-3.5 bg-[#141414] border border-[#242424] rounded-md font-mono text-xs space-y-1"
                       >
                         <div className="flex items-center gap-2 text-[#EF4444] font-bold">
                           <AlertCircle className="w-3.5 h-3.5" />
-                          <span>[{flag.type}] {flag.title}</span>
+                          <span>[{flag.severity.toUpperCase()}] {flag.label}</span>
                         </div>
-                        <p className="text-[#8A8A8A] text-[11px]">
-                          {flag.detail}
-                        </p>
+
                       </div>
                     ))}
                   </div>
@@ -188,7 +185,9 @@ export default function CheckPostingPage() {
                 {/* Final Recommendation */}
                 <div className="p-4 bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-md font-mono text-xs text-[#EF4444] font-bold flex items-center gap-3">
                   <ShieldAlert className="w-5 h-5 shrink-0" />
-                  <span>{result.verdict}</span>
+                  <span>{result.verdict === 'NOT ENOUGH TEXT'
+                    ? 'Paste a fuller description for a more informative scan.'
+                    : 'Review the posting and any detected signals before applying.'}</span>
                 </div>
               </div>
             )}

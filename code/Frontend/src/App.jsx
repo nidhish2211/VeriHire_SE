@@ -1,5 +1,5 @@
 
-import React from 'react';
+import { hasCurrentSession } from '@/services/api';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
 import HomePage from '@/pages/HomePage';
@@ -13,9 +13,7 @@ import HelpPage from '@/pages/HelpPage';
 
 // Protect pages that require login
 function ProtectedRoute({ children }) {
-  const token = sessionStorage.getItem('authToken');
-
-  if (!token) {
+  if (!hasCurrentSession()) {
     return <Navigate to="/login" replace />;
   }
 

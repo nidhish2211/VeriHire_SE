@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { clearSession, currentUser } from '@/services/api';
+import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -12,7 +13,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  ShieldAlert,
   LayoutDashboard,
   SearchCheck,
   History,
@@ -27,6 +27,7 @@ import {
 
 export default function Sidebar({ className = '' }) {
   const navigate = useNavigate();
+  const user = currentUser();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(true);
 
@@ -180,21 +181,21 @@ export default function Sidebar({ className = '' }) {
               className={`w-full flex items-center ${
                 isOpen ? 'justify-between p-2' : 'justify-center p-1.5'
               } rounded-md hover:bg-[#0F0F0F] transition-all cursor-pointer text-left`}
-              title={!isOpen ? 'Nidhish (Student)' : undefined}
+              title={!isOpen ? user.name : undefined}
             >
               <div className="flex items-center gap-2.5">
                 <Avatar className="h-8 w-8 shrink-0">
                   <AvatarFallback className="bg-[#141414] text-[#06C167] font-mono font-bold text-xs">
-                    N
+                    {user.name?.slice(0, 1).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 {isOpen && (
                   <div className="flex flex-col truncate animate-in fade-in duration-200">
                     <span className="text-xs font-mono font-semibold text-[#F5F5F5] leading-tight truncate">
-                      Nidhish
+                      {user.name}
                     </span>
                     <span className="text-[10px] font-mono text-[#555555] leading-tight truncate">
-                      Student
+                      {user.role}
                     </span>
                   </div>
                 )}
@@ -214,7 +215,7 @@ export default function Sidebar({ className = '' }) {
               Methodology
             </DropdownMenuItem>
             <DropdownMenuSeparator className="bg-[#242424]" />
-            <DropdownMenuItem onClick={() => navigate('/login')} className="cursor-pointer font-mono text-xs text-red-400">
+            <DropdownMenuItem onClick={() => { clearSession(); navigate('/login', { replace: true }); }} className="cursor-pointer font-mono text-xs text-red-400">
               <LogOut className="w-3.5 h-3.5 mr-2" />
               Sign Out
             </DropdownMenuItem>

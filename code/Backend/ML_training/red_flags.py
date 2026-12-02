@@ -18,7 +18,7 @@ RULES = {
     'sensitive_info': ('high', 'Asks for Aadhaar, PAN, bank, card or ID details',
         ASK + r'[^.!?]{0,60}?\b' + SENS + r'\b'
         r'|\b' + SENS + r'\b[^.!?]{0,40}\b(?:required|needed|mandatory|to verify|to confirm|before joining)\b'),
-    'messaging_only': ('medium', 'Contact only through WhatsApp or Telegram',
+    'messaging_only': ('medium', 'Mentions WhatsApp, Telegram, or Signal',
         r'\b(?:whatsapp|telegram|signal)\b'),
     'no_interview': ('medium', 'Promises a job with no interview, test or experience',
         r'\b(?:no|without)\s+(?:interview|test|assessment|experience|skills?)\b(?:\s+(?:needed|required|necessary))?'

@@ -1,10 +1,10 @@
 
 import gsap from 'gsap';
 import { SplitText } from 'gsap/SplitText';
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ConstellationGrid from '@/components/ui/constellation-grid';
-import { ShieldAlert, LogIn, UserPlus, Search } from 'lucide-react';
+import { LogIn, UserPlus, Search } from 'lucide-react';
 
 gsap.registerPlugin(SplitText);
 
@@ -117,19 +117,25 @@ useEffect(() => {
         </p>
 
         {/* Search / Verification Input Bar */}
-        <div className="mt-8 w-full max-w-xl pointer-events-auto flex items-center gap-2 p-1.5 rounded-2xl bg-slate-900/80 border border-slate-700/60 shadow-2xl backdrop-blur-md focus-within:border-cyan-400/60 transition-all">
+        <form onSubmit={event => {
+          event.preventDefault();
+          const text = new FormData(event.currentTarget).get('posting').trim();
+          if (!text) return;
+          sessionStorage.setItem('verihireDraft', text);
+          navigate(sessionStorage.getItem('authToken') ? '/check' : '/login');
+        }} className="mt-8 w-full max-w-xl pointer-events-auto flex items-center gap-2 p-1.5 rounded-2xl bg-slate-900/80 border border-slate-700/60 shadow-2xl backdrop-blur-md focus-within:border-cyan-400/60 transition-all">
           <div className="pl-3 text-slate-400">
             <Search className="w-5 h-5 text-cyan-400" />
           </div>
           <input
-            type="text"
-            placeholder="Paste company URL, LinkedIn post, or offer letter link..."
+            type="text" name="posting" aria-label="Posting text" required maxLength={20000}
+            placeholder="Paste the job posting or offer text…"
             className="w-full bg-transparent px-2 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none font-mono"
           />
           <button className="px-5 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs uppercase tracking-wider font-mono rounded-xl transition-all shadow-md cursor-pointer whitespace-nowrap">
             Verify Offer
           </button>
-        </div>
+        </form>
       </div>
     </div>
   );
